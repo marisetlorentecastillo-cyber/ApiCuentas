@@ -1,0 +1,5 @@
+# Crea un espacio aislado para agrupar todos los recursos de la API.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: apicuentas

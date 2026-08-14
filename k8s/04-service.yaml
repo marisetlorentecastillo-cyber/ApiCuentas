@@ -1,0 +1,15 @@
+# Expone la API para poder acceder a ella desde fuera del clúster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: apicuentas-service
+  namespace: apicuentas
+spec:
+  type: NodePort
+  selector:
+    app: apicuentas
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080

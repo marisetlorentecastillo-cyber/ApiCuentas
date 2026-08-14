@@ -1,0 +1,57 @@
+# Ejecuta la API dentro de Kubernetes y mantiene una instancia disponible.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apicuentas
+  namespace: apicuentas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apicuentas
+  template:
+    metadata:
+      labels:
+        app: apicuentas
+    spec:
+      containers:
+        - name: apicuentas
+          image: apicuentas:v1
+
+          # Utiliza la imagen que cargamos directamente en Minikube.
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 8080
+
+          # Obtiene las variables del ConfigMap y del Secret.
+          envFrom:
+            - configMapRef:
+                name: apicuentas-config
+            - secretRef:
+                name: apicuentas-secret
+
+          # Comprueba si la API está preparada para recibir solicitudes.
+          readinessProbe:
+            httpGet:
+              path: /api/v1/cuentas
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+          # Comprueba periódicamente que la API continúa funcionando.
+          livenessProbe:
+            httpGet:
+              path: /api/v1/cuentas
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+          # Limita los recursos que puede consumir el contenedor.
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"

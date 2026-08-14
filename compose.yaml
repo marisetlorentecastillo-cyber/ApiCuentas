@@ -1,0 +1,24 @@
+services:
+  api:
+    # Construye la imagen usando el Dockerfile de esta carpeta.
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # Nombre asignado al contenedor local.
+    container_name: apicuentas-local
+
+    # Nombre y versión de la imagen.
+    image: apicuentas:v1
+
+    # Variables entregadas desde fuera de la aplicación.
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+
+    # Puerto del equipo y puerto interno del contenedor.
+    ports:
+      - "8080:8080"
+
+    # Reinicia el contenedor solamente cuando falla.
+    restart: on-failure

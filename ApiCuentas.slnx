@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ApiCuentas.Application/ApiCuentas.Application.csproj" />
+  <Project Path="ApiCuentas.csproj" />
+  <Project Path="ApiCuentas.Domain/ApiCuentas.Domain.csproj" />
+  <Project Path="ApiCuentas.Infrastructure/ApiCuentas.Infrastructure.csproj" />
+</Solution>

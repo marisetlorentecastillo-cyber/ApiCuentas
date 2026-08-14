@@ -1,0 +1,61 @@
+# Define el Deployment que administra los contenedores de la API.
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  # Helm genera el nombre usando la instalación y el chart.
+  name: {{ include "apicuentas.fullname" . }}
+  labels:
+    {{- include "apicuentas.labels" . | nindent 4 }}
+
+spec:
+  # Lee la cantidad de copias desde values.yaml.
+  replicas: {{ .Values.replicaCount }}
+
+  selector:
+    matchLabels:
+      {{- include "apicuentas.selectorLabels" . | nindent 6 }}
+
+  template:
+    metadata:
+      labels:
+        {{- include "apicuentas.selectorLabels" . | nindent 8 }}
+
+    spec:
+      containers:
+        - name: apicuentas
+
+          # Forma el nombre de la imagen usando los valores de values.yaml.
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+
+          # Carga la configuración y el secreto como variables de entorno.
+          envFrom:
+            - configMapRef:
+                name: {{ include "apicuentas.fullname" . }}-config
+            - secretRef:
+                name: {{ include "apicuentas.fullname" . }}-secret
+
+          # Comprueba si la API está preparada para recibir solicitudes.
+          readinessProbe:
+            httpGet:
+              path: /api/v1/cuentas
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+                   # Comprueba periódicamente que la API continúa funcionando.
+          livenessProbe:
+            httpGet:
+              path: /api/v1/cuentas
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+          # Lee los recursos desde values.yaml.
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

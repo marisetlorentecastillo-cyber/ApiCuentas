@@ -1,0 +1,33 @@
+# Cantidad de copias de la API que ejecutará Kubernetes.
+replicaCount: 1
+
+# Imagen Docker de la aplicación.
+image:
+  repository: apicuentas
+  tag: v2
+  pullPolicy: IfNotPresent
+
+# Configuración del servicio que expone la API.
+service:
+  type: NodePort
+  port: 8080
+  targetPort: 8080
+  nodePort: 30081
+
+# Configuración no sensible de ASP.NET Core.
+config:
+  environment: Production
+  urls: "http://+:8080"
+
+# Valor demostrativo que se enviará mediante un Secret.
+secret:
+  internalApiKey: "clave-demostracion"
+
+# Recursos asignados al contenedor.
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi

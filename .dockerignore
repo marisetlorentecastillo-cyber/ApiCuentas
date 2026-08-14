@@ -1,0 +1,23 @@
+# Resultados locales de compilación de .NET.
+**/bin/
+**/obj/
+
+# Configuración y metadatos de editores.
+.vscode/
+.vs/
+.idea/
+
+# Archivos del control de versiones.
+.git/
+.gitignore
+
+# Archivos del sistema operativo.
+.DS_Store
+
+# Archivos de documentación y pruebas locales no necesarios para compilar.
+*.http
+*.user
+*.suo
+
+# No enviar al proceso de construcción archivos creados por Docker.
+docker-compose*

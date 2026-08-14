@@ -1,0 +1,49 @@
+# Despliega Seq para centralizar y visualizar los registros de la API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "apicuentas.fullname" . }}-seq
+  labels:
+    app: {{ include "apicuentas.fullname" . }}-seq
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "apicuentas.fullname" . }}-seq
+  template:
+    metadata:
+      labels:
+        app: {{ include "apicuentas.fullname" . }}-seq
+    spec:
+      containers:
+        - name: seq
+          image: datalust/seq:latest
+
+          # Acepta la licencia y permite el acceso local sin autenticación.
+          # Esta configuración es únicamente para demostración.
+          env:
+            - name: ACCEPT_EULA
+              value: "Y"
+            - name: SEQ_FIRSTRUN_NOAUTHENTICATION
+              value: "true"
+
+          ports:
+            - name: http
+              containerPort: 80
+
+---
+# Permite que la API se conecte con Seq dentro del clúster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "apicuentas.fullname" . }}-seq
+  labels:
+    app: {{ include "apicuentas.fullname" . }}-seq
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ include "apicuentas.fullname" . }}-seq
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

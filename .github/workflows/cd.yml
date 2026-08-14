@@ -1,0 +1,46 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-simulado:
+    name: Construcción y despliegue simulado
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Helm
+        uses: azure/setup-helm@v4
+
+      - name: Construir imagen Docker
+        run: docker build -t apicuentas:${{ github.sha }} .
+
+      - name: Validar chart de Helm
+        run: helm lint helm/apicuentas
+
+      - name: Generar despliegue simulado
+        run: |
+          mkdir -p artifacts
+          helm template apicuentas helm/apicuentas \
+            --set image.tag=${{ github.sha }} \
+            > artifacts/manifests.yaml
+
+      - name: Guardar manifiestos generados
+        uses: actions/upload-artifact@v4
+        with:
+          name: manifiestos-kubernetes
+          path: artifacts/manifests.yaml

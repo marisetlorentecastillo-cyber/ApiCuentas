@@ -1,0 +1,9 @@
+# Guarda configuración no sensible fuera del código de la aplicación.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apicuentas-config
+  namespace: apicuentas
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_URLS: "http://+:8080"

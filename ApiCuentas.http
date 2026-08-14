@@ -1,0 +1,40 @@
+@ApiCuentas_HostAddress = http://localhost:5063
+
+### Listar todas las cuentas
+GET {{ApiCuentas_HostAddress}}/api/v1/cuentas
+Accept: application/json
+
+### Obtener una cuenta
+GET {{ApiCuentas_HostAddress}}/api/v1/cuentas/1
+Accept: application/json
+
+### Crear una cuenta
+POST {{ApiCuentas_HostAddress}}/api/v1/cuentas
+Content-Type: application/json
+
+{
+  "nombre": "Cuenta de ahorro",
+  "saldo": 750000,
+  "activa": true
+}
+
+### Actualizar una cuenta
+PUT {{ApiCuentas_HostAddress}}/api/v1/cuentas/1
+Content-Type: application/json
+
+{
+  "nombre": "Cuenta principal actualizada",
+  "saldo": 900000,
+  "activa": true
+}
+
+### Eliminar una cuenta
+DELETE {{ApiCuentas_HostAddress}}/api/v1/cuentas/2
+
+### Comprobar respuesta 404
+GET {{ApiCuentas_HostAddress}}/api/v1/cuentas/9999
+Accept: application/json
+
+### Comprobar error controlado
+GET {{ApiCuentas_HostAddress}}/api/v1/prueba-error
+Accept: application/json
