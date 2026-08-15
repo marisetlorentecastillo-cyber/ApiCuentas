@@ -21,10 +21,10 @@ jobs:
 
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Configurar Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
 
       - name: Construir imagen Docker
         run: docker build -t apicuentas:${{ github.sha }} .
@@ -40,7 +40,7 @@ jobs:
             > artifacts/manifests.yaml
 
       - name: Guardar manifiestos generados
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: manifiestos-kubernetes
           path: artifacts/manifests.yaml
