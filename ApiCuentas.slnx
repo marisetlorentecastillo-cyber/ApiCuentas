@@ -3,4 +3,5 @@
   <Project Path="ApiCuentas.csproj" />
   <Project Path="ApiCuentas.Domain/ApiCuentas.Domain.csproj" />
   <Project Path="ApiCuentas.Infrastructure/ApiCuentas.Infrastructure.csproj" />
+  <Project Path="ApiCuentas.Tests/ApiCuentas.Tests.csproj" />
 </Solution>

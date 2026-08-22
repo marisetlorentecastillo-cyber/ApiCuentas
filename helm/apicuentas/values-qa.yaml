@@ -1,0 +1,11 @@
+replicaCount: 2
+
+config:
+  environment: QA
+
+image:
+  tag: v2
+
+postgres:
+  database: apicuentas_qa
+  storage: 1Gi

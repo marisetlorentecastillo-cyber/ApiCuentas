@@ -4,20 +4,23 @@ on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
+
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Restore y Build
+  validation:
+    name: Validación
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar repositorio
+      - name: Checkout
         uses: actions/checkout@v6
 
       - name: Configurar .NET
@@ -25,8 +28,50 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Restaurar dependencias
+      - name: Restore
         run: dotnet restore ApiCuentas.slnx
 
-      - name: Compilar solución
+      - name: Build
         run: dotnet build ApiCuentas.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test ApiCuentas.slnx --configuration Release --no-build
+
+  package:
+    name: Build y Push Docker
+    runs-on: ubuntu-latest
+    needs: validation
+
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Login en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generar metadata Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/apicuentas
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - name: Build y Push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

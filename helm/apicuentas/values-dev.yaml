@@ -1,0 +1,11 @@
+replicaCount: 2
+
+config:
+  environment: Development
+
+image:
+  tag: v2
+
+postgres:
+  database: apicuentas_dev
+  storage: 1Gi

@@ -1,4 +1,17 @@
-# Despliega Seq para centralizar y visualizar los registros de la API.
+# Despliega Seq para centralizar los logs de la API.
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "apicuentas.fullname" . }}-seq-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,8 +32,6 @@ spec:
         - name: seq
           image: datalust/seq:latest
 
-          # Acepta la licencia y permite el acceso local sin autenticación.
-          # Esta configuración es únicamente para demostración.
           env:
             - name: ACCEPT_EULA
               value: "Y"
@@ -31,8 +42,16 @@ spec:
             - name: http
               containerPort: 80
 
+          volumeMounts:
+            - name: seq-data
+              mountPath: /data
+
+      volumes:
+        - name: seq-data
+          persistentVolumeClaim:
+            claimName: {{ include "apicuentas.fullname" . }}-seq-data
+
 ---
-# Permite que la API se conecte con Seq dentro del clúster.
 apiVersion: v1
 kind: Service
 metadata:

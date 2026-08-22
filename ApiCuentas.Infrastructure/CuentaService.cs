@@ -1,40 +1,43 @@
 ﻿using ApiCuentas.Application;
 using ApiCuentas.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace ApiCuentas.Infrastructure;
 
 public sealed class CuentaService : ICuentaService
 {
-    private readonly List<Cuenta> cuentas =
-    [
-        new Cuenta(1, "Cuenta principal", 500000, true),
-        new Cuenta(2, "Cuenta secundaria", 250000, false)
-    ];
+    private readonly AppDbContext contexto;
+
+    public CuentaService(AppDbContext contexto)
+    {
+        this.contexto = contexto;
+    }
 
     public IReadOnlyList<Cuenta> ObtenerTodas()
     {
-        return cuentas;
+        return contexto.Cuentas
+            .AsNoTracking()
+            .ToList();
     }
 
     public Cuenta? ObtenerPorId(int id)
     {
-        return cuentas.FirstOrDefault(cuenta => cuenta.Id == id);
+        return contexto.Cuentas
+            .AsNoTracking()
+            .FirstOrDefault(cuenta => cuenta.Id == id);
     }
 
     public Cuenta Crear(string nombre, decimal saldo, bool activa)
     {
-        var nuevoId = cuentas.Count == 0
-            ? 1
-            : cuentas.Max(cuenta => cuenta.Id) + 1;
-
         var nuevaCuenta = new Cuenta(
-            nuevoId,
+            0,
             nombre,
             saldo,
             activa
         );
 
-        cuentas.Add(nuevaCuenta);
+        contexto.Cuentas.Add(nuevaCuenta);
+        contexto.SaveChanges();
 
         return nuevaCuenta;
     }
@@ -46,35 +49,38 @@ public sealed class CuentaService : ICuentaService
         bool activa
     )
     {
-        var posicion = cuentas.FindIndex(cuenta => cuenta.Id == id);
+        var cuenta = contexto.Cuentas.Find(id);
 
-        if (posicion == -1)
+        if (cuenta is null)
         {
             return null;
         }
 
-        var cuentaActualizada = new Cuenta(
-            id,
-            nombre,
-            saldo,
-            activa
+        contexto.Entry(cuenta).CurrentValues.SetValues(
+            new Cuenta(
+                id,
+                nombre,
+                saldo,
+                activa
+            )
         );
 
-        cuentas[posicion] = cuentaActualizada;
+        contexto.SaveChanges();
 
-        return cuentaActualizada;
+        return cuenta;
     }
 
     public bool Eliminar(int id)
     {
-        var cuenta = cuentas.FirstOrDefault(cuenta => cuenta.Id == id);
+        var cuenta = contexto.Cuentas.Find(id);
 
         if (cuenta is null)
         {
             return false;
         }
 
-        cuentas.Remove(cuenta);
+        contexto.Cuentas.Remove(cuenta);
+        contexto.SaveChanges();
 
         return true;
     }

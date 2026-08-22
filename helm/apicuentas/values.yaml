@@ -1,5 +1,5 @@
 # Cantidad de copias de la API que ejecutará Kubernetes.
-replicaCount: 1
+replicaCount: 2
 
 # Imagen Docker de la aplicación.
 image:
@@ -19,11 +19,12 @@ config:
   environment: Production
   urls: "http://+:8080"
 
-# Valor demostrativo que se enviará mediante un Secret.
+# Configuración sensible.
+# La contraseña de PostgreSQL NO se guarda aquí.
 secret:
   internalApiKey: "clave-demostracion"
 
-# Recursos asignados al contenedor.
+# Recursos asignados al contenedor de la API.
 resources:
   requests:
     cpu: 50m
@@ -31,3 +32,11 @@ resources:
   limits:
     cpu: 250m
     memory: 256Mi
+
+# Configuración de PostgreSQL.
+postgres:
+  image: postgres:16-alpine
+  database: apicuentas
+  user: apicuentas
+  storage: 1Gi
+  port: 5432

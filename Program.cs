@@ -1,4 +1,8 @@
-// Permite configurar Serilog como sistema de registros de la API.
+using Serilog.Context;
+using FluentValidation;
+using ApiCuentas.Application.Validators;
+using ApiCuentas.Application.DTOs;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using ApiCuentas.Application;
 using ApiCuentas.Domain;
@@ -7,6 +11,12 @@ using ApiCuentas.Infrastructure;
 // Crea el objeto que permite configurar la aplicación.
 var builder = WebApplication.CreateBuilder(args);
 
+// Registra Entity Framework Core con PostgreSQL.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("PostgreSQL")));
+
+// Aquí continúa la configuración de Serilog...
 // Configura Serilog como el sistema de registros de la aplicación.
 // Lee la configuración, incorpora propiedades de contexto
 // y muestra los registros estructurados en la consola.
@@ -36,11 +46,20 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 
 // Registra el servicio de cuentas para usarlo mediante inyección de dependencias.
-builder.Services.AddSingleton<ICuentaService, CuentaService>();
-
+builder.Services.AddScoped<ICuentaService, CuentaService>();
+builder.Services.AddScoped<IValidator<CrearCuentaDto>, CrearCuentaDtoValidator>();
 var app = builder.Build();
 // Registra automáticamente información de cada solicitud HTTP:
 // método, ruta, código de respuesta y tiempo de ejecución.
+app.Use(async (context, next) =>
+{
+    var requestId = context.TraceIdentifier;
+
+    using (LogContext.PushProperty("requestId", requestId))
+    {
+        await next();
+    }
+});
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -63,13 +82,25 @@ app.MapGet(
     "/api/v1/cuentas",
     (ICuentaService servicio, ILogger<Program> logger) =>
     {
+        logger.LogDebug(
+    "Iniciando consulta de todas las cuentas");
         var cuentas = servicio.ObtenerTodas();
 
         logger.LogInformation(
             "Consultando todas las cuentas. Cantidad: {Cantidad}",
             cuentas.Count);
 
-        return Results.Ok(cuentas);
+        var respuesta = cuentas
+    .Select(cuenta => new CuentaDto
+    {
+        Id = cuenta.Id,
+        Nombre = cuenta.Nombre,
+        Saldo = cuenta.Saldo,
+        Activa = cuenta.Activa
+    })
+    .ToList();
+
+return Results.Ok(respuesta);
     })
     .WithName("ObtenerCuentas")
     .WithSummary("Obtiene la lista completa de cuentas")
@@ -94,37 +125,46 @@ app.MapGet(
     return Results.NotFound();
     }
 
-    return Results.Ok(cuenta);
+    var respuesta = new CuentaDto
+{
+    Id = cuenta.Id,
+    Nombre = cuenta.Nombre,
+    Saldo = cuenta.Saldo,
+    Activa = cuenta.Activa
+};
+
+return Results.Ok(respuesta);
 })
 
 .WithName("ObtenerCuentaPorId")
 .WithSummary("Obtiene una cuenta por su identificador")
 .WithDescription("Devuelve la cuenta solicitada o 404 cuando no existe.")
-.Produces<Cuenta>(StatusCodes.Status200OK)
+.Produces<CuentaDto>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status404NotFound);
 
 // POST /cuentas
 // Crea una cuenta con los datos enviados por el cliente.
 app.MapPost(
     "/api/v1/cuentas",
-    (CrearCuentaRequest solicitud, ICuentaService servicio) =>
+    async (
+    CrearCuentaDto solicitud,
+    ICuentaService servicio,
+    IValidator<CrearCuentaDto> validator
+) =>
 {   
-    var errores = new Dictionary<string, string[]>();
+    var resultadoValidacion = await validator.ValidateAsync(solicitud);
 
-    if (string.IsNullOrWhiteSpace(solicitud.Nombre))
-    {
-        errores["nombre"] = ["El nombre de la cuenta es obligatorio."];
-    }
+if (!resultadoValidacion.IsValid)
+{
+    var errores = resultadoValidacion.Errors
+        .GroupBy(error => error.PropertyName)
+        .ToDictionary(
+            grupo => grupo.Key,
+            grupo => grupo.Select(error => error.ErrorMessage).ToArray()
+        );
 
-    if (solicitud.Saldo < 0)
-    {
-        errores["saldo"] = ["El saldo no puede ser negativo."];
-    }
-
-    if (errores.Count > 0)
-    {
-        return Results.ValidationProblem(errores);
-    }
+    return Results.ValidationProblem(errores);
+}
 
     var nuevaCuenta = servicio.Crear(
         solicitud.Nombre,
@@ -132,17 +172,25 @@ app.MapPost(
         solicitud.Activa
     );
 
-    return Results.Created(
-        $"/api/v1/cuentas/{nuevaCuenta.Id}",
-        nuevaCuenta
-    );
+    var respuesta = new CuentaDto
+{
+    Id = nuevaCuenta.Id,
+    Nombre = nuevaCuenta.Nombre,
+    Saldo = nuevaCuenta.Saldo,
+    Activa = nuevaCuenta.Activa
+};
+
+return Results.Created(
+    $"/api/v1/cuentas/{nuevaCuenta.Id}",
+    respuesta
+);
 })
 
 .WithName("CrearCuenta")
 .WithSummary("Crea una cuenta nueva")
 .WithDescription("Recibe los datos de una cuenta y devuelve la cuenta creada.")
-.Accepts<CrearCuentaRequest>("application/json")
-.Produces<Cuenta>(StatusCodes.Status201Created)
+.Accepts<CrearCuentaDto>("application/json")
+.Produces<CuentaDto>(StatusCodes.Status201Created)
 .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
 
@@ -150,28 +198,26 @@ app.MapPost(
 // Actualiza completamente una cuenta existente.
 app.MapPut(
     "/api/v1/cuentas/{id:int}",
-    (
-        int id,
-        CrearCuentaRequest solicitud,
-        ICuentaService servicio
-    ) =>
+    async (
+    int id,
+    CrearCuentaDto solicitud,
+    ICuentaService servicio,
+    IValidator<CrearCuentaDto> validator
+) =>
 {   
-    var errores = new Dictionary<string, string[]>();
+    var resultadoValidacion = await validator.ValidateAsync(solicitud);
 
-    if (string.IsNullOrWhiteSpace(solicitud.Nombre))
-    {
-        errores["nombre"] = ["El nombre de la cuenta es obligatorio."];
-    }
+if (!resultadoValidacion.IsValid)
+{
+    var errores = resultadoValidacion.Errors
+        .GroupBy(error => error.PropertyName)
+        .ToDictionary(
+            grupo => grupo.Key,
+            grupo => grupo.Select(error => error.ErrorMessage).ToArray()
+        );
 
-    if (solicitud.Saldo < 0)
-    {
-       errores["saldo"] = ["El saldo no puede ser negativo."];
-    }
-
-    if (errores.Count > 0)
-    {
-        return Results.ValidationProblem(errores);
-    }
+    return Results.ValidationProblem(errores);
+}
 
     var cuentaActualizada = servicio.Actualizar(
         id,
@@ -185,13 +231,21 @@ app.MapPut(
         return Results.NotFound();
     }
 
-    return Results.Ok(cuentaActualizada);
+    var respuesta = new CuentaDto
+{
+    Id = cuentaActualizada.Id,
+    Nombre = cuentaActualizada.Nombre,
+    Saldo = cuentaActualizada.Saldo,
+    Activa = cuentaActualizada.Activa
+};
+
+return Results.Ok(respuesta);
 })
 .WithName("ActualizarCuenta")
 .WithSummary("Actualiza una cuenta existente")
 .WithDescription("Actualiza todos los datos de una cuenta o devuelve 404 si no existe.")
-.Accepts<CrearCuentaRequest>("application/json")
-.Produces<Cuenta>(StatusCodes.Status200OK)
+.Accepts<CrearCuentaDto>("application/json")
+.Produces<CuentaDto>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status404NotFound)
 .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 

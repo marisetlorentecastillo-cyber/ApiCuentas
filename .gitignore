@@ -19,3 +19,6 @@
 # Configuración local sensible
 .env
 .env.*
+
+# Variables locales con credenciales
+.env

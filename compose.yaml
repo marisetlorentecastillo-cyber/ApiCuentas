@@ -1,24 +1,57 @@
 services:
+  postgres:
+    # Base de datos PostgreSQL utilizada por la API.
+    image: postgres:16-alpine
+    container_name: apicuentas-postgres
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      # Conserva los datos aunque el contenedor se reinicie.
+      - postgres-data:/var/lib/postgresql/data
+
+    healthcheck:
+      # Comprueba que PostgreSQL esté preparado para recibir conexiones.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    restart: on-failure
+
   api:
-    # Construye la imagen usando el Dockerfile de esta carpeta.
+    # Construye la API usando el Dockerfile de esta carpeta.
     build:
       context: .
       dockerfile: Dockerfile
 
-    # Nombre asignado al contenedor local.
     container_name: apicuentas-local
-
-    # Nombre y versión de la imagen.
     image: apicuentas:v1
 
-    # Variables entregadas desde fuera de la aplicación.
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
 
-    # Puerto del equipo y puerto interno del contenedor.
+      # ASP.NET transforma los dos guiones bajos en:
+      # ConnectionStrings:PostgreSQL
+      ConnectionStrings__PostgreSQL: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+
     ports:
       - "8080:8080"
 
-    # Reinicia el contenedor solamente cuando falla.
+    # La API espera hasta que PostgreSQL esté disponible.
+    depends_on:
+      postgres:
+        condition: service_healthy
+
     restart: on-failure
+
+volumes:
+  # Volumen persistente administrado por Docker.
+  postgres-data:
