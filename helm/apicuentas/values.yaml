@@ -1,42 +1,43 @@
-# Cantidad de copias de la API que ejecutará Kubernetes.
+# Valores por defecto del chart ApiCuentas.
+
 replicaCount: 2
 
-# Imagen Docker de la aplicación.
 image:
   repository: apicuentas
-  tag: v2
-  pullPolicy: IfNotPresent
+  tag: v1
+  pullPolicy: Never
 
-# Configuración del servicio que expone la API.
 service:
-  type: NodePort
+  type: ClusterIP
   port: 8080
   targetPort: 8080
-  nodePort: 30081
 
-# Configuración no sensible de ASP.NET Core.
 config:
   environment: Production
   urls: "http://+:8080"
+  logLevel: Information
 
-# Configuración sensible.
-# La contraseña de PostgreSQL NO se guarda aquí.
 secret:
-  internalApiKey: "clave-demostracion"
+  postgresHost: postgres
+  postgresPort: "5432"
+  postgresDatabase: apicuentas
+  postgresUsername: apicuentas
+  postgresPassword: ""
 
-# Recursos asignados al contenedor de la API.
 resources:
   requests:
-    cpu: 50m
-    memory: 64Mi
+    cpu: "50m"
+    memory: "64Mi"
   limits:
-    cpu: 250m
-    memory: 256Mi
+    cpu: "250m"
+    memory: "256Mi"
 
-# Configuración de PostgreSQL.
-postgres:
-  image: postgres:16-alpine
-  database: apicuentas
-  user: apicuentas
-  storage: 1Gi
-  port: 5432
+readinessProbe:
+  path: /api/v1/cuentas
+  initialDelaySeconds: 5
+  periodSeconds: 5
+
+livenessProbe:
+  path: /api/v1/cuentas
+  initialDelaySeconds: 10
+  periodSeconds: 10

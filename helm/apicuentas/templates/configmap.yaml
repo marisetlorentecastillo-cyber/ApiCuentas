@@ -1,16 +1,12 @@
-# Guarda la configuración no sensible fuera del código de la aplicación.
 apiVersion: v1
 kind: ConfigMap
-
 metadata:
-  # Helm genera el nombre del ConfigMap.
   name: {{ include "apicuentas.fullname" . }}-config
   labels:
     {{- include "apicuentas.labels" . | nindent 4 }}
 
 data:
-  # Obtiene estos valores desde values.yaml.
   ASPNETCORE_ENVIRONMENT: {{ .Values.config.environment | quote }}
   ASPNETCORE_URLS: {{ .Values.config.urls | quote }}
-    # Dirección interna de Seq dentro del clúster de Kubernetes.
-  Seq__ServerUrl: {{ printf "http://%s-seq" (include "apicuentas.fullname" .) | quote }}
+  Serilog__MinimumLevel__Default: {{ .Values.config.logLevel | quote }}
+  Seq__ServerUrl: "http://{{ include "apicuentas.fullname" . }}-seq"
