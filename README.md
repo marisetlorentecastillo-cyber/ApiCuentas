@@ -273,3 +273,31 @@ No se almacenan contraseñas reales de PostgreSQL directamente en el repositorio
 ```bash
 --set secret.postgresPassword=clave-prueba
 ```
+Autorecuperación:
+Se eliminó manualmente un Pod del Deployment y Kubernetes creó automáticamente
+una nueva réplica para mantener la cantidad declarada.
+
+Escalado:
+El Deployment fue modificado de 2 a 3 réplicas y se verificaron tres Pods
+simultáneamente en estado Running.
+
+Persistencia:
+Se eliminó postgres-0 y el StatefulSet lo recreó utilizando el mismo PVC,
+manteniendo los datos almacenados.
+
+Correlación en Seq:
+Los logs incorporan las propiedades requestId y PodName.
+La búsqueda:
+RequestPath = '/api/v1/cuentas' and PodName is not null
+permitió comprobar solicitudes procesadas por múltiples réplicas.
+
+Réplicas observadas:
+- apicuentas-5c5dcc578-52thn
+- apicuentas-5c5dcc578-tjrsx
+- apicuentas-5c5dcc578-w5qnx
+kubectl port-forward -n apicuentas service/postgres 5433:5432
+
+ConnectionStrings__PostgreSQL="Host=localhost;Port=5433;Database=apicuentas;Username=apicuentas;Password=<PASSWORD>" \
+dotnet ef database update \
+  --project ApiCuentas.Infrastructure/ApiCuentas.Infrastructure.csproj \
+  --startup-project ApiCuentas.csproj
