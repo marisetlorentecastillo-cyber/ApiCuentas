@@ -33,12 +33,18 @@ spec:
             - name: http
               containerPort: {{ .Values.service.targetPort }}
 
-          # Carga la configuración y el secreto como variables de entorno.
+                   # Carga la configuración y el secreto como variables de entorno.
           envFrom:
             - configMapRef:
                 name: {{ include "apicuentas.fullname" . }}-config
             - secretRef:
                 name: {{ include "apicuentas.fullname" . }}-secret
+
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
 
           # Comprueba si la API está preparada para recibir solicitudes.
           readinessProbe:
@@ -47,7 +53,6 @@ spec:
               port: http
             initialDelaySeconds: 5
             periodSeconds: 5
-
                    # Comprueba periódicamente que la API continúa funcionando.
           livenessProbe:
             httpGet:

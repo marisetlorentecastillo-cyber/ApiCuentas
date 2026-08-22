@@ -7,3 +7,4 @@ metadata:
 data:
   ASPNETCORE_ENVIRONMENT: "Production"
   ASPNETCORE_URLS: "http://+:8080"
+  Seq__ServerUrl: "http://apicuentas-helm-seq"

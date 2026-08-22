@@ -1,35 +1,47 @@
-# Ejecuta la API dentro de Kubernetes y mantiene una instancia disponible.
+# Ejecuta la API dentro de Kubernetes y mantiene las réplicas disponibles.
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: apicuentas
   namespace: apicuentas
+
 spec:
   replicas: 3
+
   selector:
     matchLabels:
       app: apicuentas
+
   template:
     metadata:
       labels:
         app: apicuentas
+
     spec:
       containers:
         - name: apicuentas
           image: apicuentas:v1
 
-          # Utiliza la imagen que cargamos directamente en Minikube.
+          # Utiliza la imagen cargada directamente en Minikube.
           imagePullPolicy: Never
 
           ports:
             - containerPort: 8080
 
-          # Obtiene las variables del ConfigMap y del Secret.
+          # Obtiene variables desde ConfigMap y Secret.
           envFrom:
             - configMapRef:
                 name: apicuentas-config
             - secretRef:
                 name: apicuentas-secret
+
+          # Expone el nombre real del Pod dentro del contenedor.
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
 
           # Comprueba si la API está preparada para recibir solicitudes.
           readinessProbe:
@@ -47,7 +59,7 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
 
-          # Limita los recursos que puede consumir el contenedor.
+          # Recursos reservados y límites del contenedor.
           resources:
             requests:
               cpu: "50m"

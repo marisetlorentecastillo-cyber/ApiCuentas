@@ -22,22 +22,22 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // y muestra los registros estructurados en la consola.
 builder.Host.UseSerilog((context, services, configuration) =>
 {
+    var podName = Environment.GetEnvironmentVariable("POD_NAME") ?? "local";
+
     configuration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)
         .Enrich.FromLogContext()
+        .Enrich.WithProperty("PodName", podName)
         .WriteTo.Console();
 
-    // Lee la dirección de Seq desde la configuración.
     var seqServerUrl = context.Configuration["Seq:ServerUrl"];
 
-    // Envía los registros a Seq solamente cuando exista una dirección configurada.
     if (!string.IsNullOrWhiteSpace(seqServerUrl))
     {
         configuration.WriteTo.Seq(seqServerUrl);
     }
 });
-
 // Construye la aplicación con la configuración anterior.
 // Activa la generación automática de OpenAPI.
 builder.Services.AddOpenApi();
